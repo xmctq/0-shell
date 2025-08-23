@@ -156,9 +156,13 @@ fn print_long_format(files: &[(String, std::path::PathBuf)]) {
         // File size
         let size = metadata.len();
         
-        // Modified time - (simplified format)
+        // Modified time - Unix ls format
         let modified = match metadata.modified() {
-            Ok(time) => format!("{:?}", time),
+            Ok(time) => {
+                use chrono::{DateTime, Local};
+                let datetime: DateTime<Local> = time.into();
+                datetime.format("%b %d %H:%M").to_string()
+            }
             Err(_) => "unknown".to_string(),
         };
         // Prints all info in formatted columns

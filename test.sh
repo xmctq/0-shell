@@ -12,7 +12,7 @@ echo ""
 echo "test content" > testfile.txt
 
 # Test all commands with readable format
-cat << 'EOF' | ./target/release/0-shell
+cat << 'EOF' | ./target/release/0-shell.exe
 echo === Testing ECHO command ===
 echo Hello World
 echo

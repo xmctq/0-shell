@@ -58,13 +58,47 @@ cargo build --release
 
 ### Run
 ```bash
-cargo run --bin 0-shell
+cargo run
 ```
 
 Or after building:
 ```bash
 ./target/release/0-shell
 ```
+
+## Testing
+
+### Automated Testing
+Run the comprehensive test suite to verify all commands work:
+```bash
+./test.sh
+```
+
+This will:
+- Build the shell automatically
+- Test all commands (echo, pwd, ls, mkdir, cat, cp, mv, rm, cd)
+- Show clear output with spacing between test sections
+
+### Manual Testing
+For interactive testing, run the shell directly:
+```bash
+cargo run
+```
+
+Then try commands manually:
+```bash
+$ echo Hello World
+$ pwd
+$ ls -l
+$ mkdir testdir
+$ cd testdir
+$ exit
+```
+
+### Platform Notes
+- **Linux/macOS**: Use `./test.sh` and `./target/release/0-shell`
+- **Windows**: Use `./test.sh` in WSL or Git Bash, or run `target\release\0-shell.exe` directly
+- **WSL**: The test script automatically uses `0-shell.exe` for compatibility
 
 ## Usage Examples
 
