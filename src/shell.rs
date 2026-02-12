@@ -23,17 +23,48 @@ impl Shell {
                 }
                 // Successful input
                 Ok(_) => {
+
+                    let mut full_input = input.trim_end().to_string();
+
+                    // keep reading lines while qoutes are not closed
+                    loop {
+                        match crate::parser::parse_command(&full_input) {
+                            Some(_) => break, // Command is complete, exit the loop
+                            None => {
+                                // Command is incomplete, prompt for more input
+                                print!("> ");
+                                io::stdout().flush().unwrap();
+                                let mut next_line = String::new();
+                                match io::stdin().read_line(&mut next_line) {
+                                    Ok(0) => {
+                                        println!();
+                                        return;
+                                    }
+                                    Ok(_) => {
+                                        full_input.push_str("\n");
+                                        full_input.push_str(next_line.trim_end());
+                                    }
+                                    Err(e) => {
+                                        eprintln!("Error reading input: {}", e);
+                                        return;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     // Trim whitespace. If the trimmed input is empty, skip to the next iteration.
-                    let input = input.trim();
-                    if input.is_empty() {
+                    if full_input.trim().is_empty() {
                         continue;
                     }
+
                     // Exit command
-                    if input == "exit" {
+                    if full_input.trim() == "exit" {
                         break;
                     }
+                    
                     // Execute the command
-                    execute_command(input);
+                    execute_command(&full_input);
                 }
                 // Handle read error
                 Err(e) => {

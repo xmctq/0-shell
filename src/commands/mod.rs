@@ -13,7 +13,11 @@ pub mod rm;
 
 /// Main command dispatcher - routes commands to their implementations
 pub fn execute_command(input: &str) {
-    let (command, args) = parse_command(input);
+    let Some((command, args)) = parse_command(input) else {
+        // This should never happen since we check for unclosed quotes in shell.rs
+        eprintln!("Error: Unclosed quotes");
+        return;
+    };
     
     match command.as_str() {
         "echo" => echo::execute(args),

@@ -74,6 +74,12 @@ fn list_directory(path_str: &str, options: &LsOptions) {
     
     let mut files = Vec::new();
     
+    // Add . and .. entries if -a is specified
+    if options.show_all {
+        files.push((".".to_string(), path.to_path_buf()));
+        files.push(("..".to_string(), path.parent().unwrap_or(path).to_path_buf()));
+    }
+
     // Iterates through directory entries, handling individual entry errors
     for entry in entries {
 
@@ -105,7 +111,7 @@ fn list_directory(path_str: &str, options: &LsOptions) {
     // Print files in the requested format
     // if -l is specified, use long format; otherwise, simple format
     if options.long_format {
-        print_long_format(&files);
+        print_long_format(&files, options);
     } else {
         print_simple_format(&files, options);
     }
@@ -139,7 +145,29 @@ fn print_simple_format(files: &[(String, std::path::PathBuf)], options: &LsOptio
 }
 
 // Prints files in long format (detailed info)
-fn print_long_format(files: &[(String, std::path::PathBuf)]) {
+fn print_long_format(files: &[(String, std::path::PathBuf)], options: &LsOptions) {
+    
+    // Calculate total blocks (512-byte blocks)
+    let mut total_blocks = 0;
+    for (_, path) in files {
+        if let Ok(metadata) = path.metadata() {
+            #[cfg(unix)]
+            {
+                // On Unix, get actual block count
+                use std::os::unix::fs::MetadataExt;
+                total_blocks += metadata.blocks() / 2; // Convert 512-byte blocks to 1K blocks
+            }
+            #[cfg(not(unix))]
+            {
+                // On other platforms, estimate from file size
+                total_blocks += (metadata.len() + 1023) / 1024;
+            }
+        }
+    }
+    
+    // Print total line
+    println!("total {}", total_blocks);
+    
     // Loops through each file to print detailed info
     for (name, path) in files {
 
@@ -153,6 +181,12 @@ fn print_long_format(files: &[(String, std::path::PathBuf)]) {
         let file_type = if metadata.is_dir() { 'd' } else { '-' };
         let permissions = get_permissions(&metadata);
         
+        // Number of hard links (Unix only, shows 1 on other platforms)
+        let nlink = get_nlink(&metadata);
+
+        // Owner and group
+        let (owner, group) = get_owner_group(&metadata);
+
         // File size
         let size = metadata.len();
         
@@ -165,8 +199,19 @@ fn print_long_format(files: &[(String, std::path::PathBuf)]) {
             }
             Err(_) => "unknown".to_string(),
         };
+
+        // Add classifier suffix if -F is specified
+        let mut display_name = name.clone();
+        if options.classify {
+            if metadata.is_dir() {
+                display_name.push('/');
+            } else if is_executable(path) {
+                display_name.push('*');
+            }
+        }
+
         // Prints all info in formatted columns
-        println!("{}{} {:>8} {} {}", file_type, permissions, size, modified, name);
+        println!("{}{} {:>2} {:>5} {:>5} {:>5} {} {}", file_type, permissions, nlink, owner, group, size, modified, display_name);
     }
 }
 
@@ -242,6 +287,69 @@ fn is_executable(path: &Path) -> bool {
             matches!(ext.to_str(), Some("exe") | Some("bat") | Some("cmd") | Some("com"))
         } else {
             false
+        }
+    }
+}
+
+fn get_nlink(metadata: &fs::Metadata) -> u64 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        metadata.nlink()
+    }
+    
+    #[cfg(not(unix))]
+    {
+        // On non-Unix systems, return 1 as default
+        1
+    }
+}
+
+fn get_owner_group(metadata: &fs::Metadata) -> (String, String) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let uid = metadata.uid();
+        let gid = metadata.gid();
+        
+        // Try to get username, fall back to UID
+        let owner = get_username(uid).unwrap_or_else(|| uid.to_string());
+        let group = get_groupname(gid).unwrap_or_else(|| gid.to_string());
+        
+        (owner, group)
+    }
+    
+    #[cfg(not(unix))]
+    {
+        // On non-Unix systems, use placeholder
+        ("user".to_string(), "group".to_string())
+    }
+}
+
+#[cfg(unix)]
+fn get_username(uid: u32) -> Option<String> {
+    use std::ffi::CStr;
+    unsafe {
+        let passwd = libc::getpwuid(uid);
+        if passwd.is_null() {
+            None
+        } else {
+            let name = CStr::from_ptr((*passwd).pw_name);
+            Some(name.to_string_lossy().to_string())
+        }
+    }
+}
+
+#[cfg(unix)]
+fn get_groupname(gid: u32) -> Option<String> {
+    use std::ffi::CStr;
+    unsafe {
+        let group = libc::getgrgid(gid);
+        if group.is_null() {
+            None
+        } else {
+            let name = CStr::from_ptr((*group).gr_name);
+            Some(name.to_string_lossy().to_string())
         }
     }
 }
