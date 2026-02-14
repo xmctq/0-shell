@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 chrono = "0.4"
+rustyline = "14.0"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
