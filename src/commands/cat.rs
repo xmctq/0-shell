@@ -1,5 +1,6 @@
 use std::fs; // provides filesystem operations
 use std::io::{self, Read}; // provides input/output operations
+use std::io::Write;
 
 /// Cat command - reads and displays file contents
 pub fn execute(args: Vec<String>) {
@@ -22,7 +23,11 @@ pub fn execute(args: Vec<String>) {
 fn cat_file(path: &str) -> Result<(), Box<dyn std::error::Error>> {
     let contents = fs::read_to_string(path)?;
     print!("{}", contents);
-    // On success, return Ok
+    // Ensure we end with a newline if the file doesn't
+    if !contents.is_empty() && !contents.ends_with('\n') {
+        println!();
+    }
+    io::stdout().flush()?;
     Ok(())
 }
 
