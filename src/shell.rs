@@ -28,6 +28,8 @@ impl ShellHelper {
                 "mv".to_string(),
                 "rm".to_string(),
                 "exit".to_string(),
+                "clear".to_string(),
+                "touch".to_string(),
             ],
         }
     }

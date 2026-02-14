@@ -10,6 +10,8 @@ pub mod mkdir;
 pub mod cp;
 pub mod mv;
 pub mod rm;
+pub mod clear;
+pub mod touch;
 
 /// Main command dispatcher - routes commands to their implementations
 pub fn execute_command(input: &str) {
@@ -29,6 +31,8 @@ pub fn execute_command(input: &str) {
         "cp" => cp::execute(args),
         "mv" => mv::execute(args),
         "rm" => rm::execute(args),
+        "clear" => clear::execute(args),
+        "touch" => touch::execute(args),
         _ => println!("Command '{}' not found", command),
     }
 }

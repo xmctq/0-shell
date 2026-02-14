@@ -6,13 +6,13 @@ pub fn execute(args: Vec<String>) {
     // Starts a conditional to determine where to change directory to
     let target = if args.is_empty() {
         // No argument: go to home directory
-        match env::var("HOME") {
-            Ok(home) => home,
-            Err(_) => {
+        // On Windows, try USERPROFILE first, then HOME
+        env::var("HOME")
+            .or_else(|_| env::var("USERPROFILE"))
+            .unwrap_or_else(|_| {
                 eprintln!("cd: HOME not set");
-                return;
-            }
-        }
+                return Default::default();
+            })
     } else {
         // Argument provided: use it as the target directory
         args[0].clone()
