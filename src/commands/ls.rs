@@ -319,11 +319,11 @@ fn is_executable(path: &Path) -> bool {
     }
 }
 
-fn get_nlink(metadata: &fs::Metadata) -> u64 {
+fn get_nlink(_metadata: &fs::Metadata) -> u64 {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        metadata.nlink()
+        _metadata.nlink()
     }
 
     #[cfg(not(unix))]
@@ -333,12 +333,12 @@ fn get_nlink(metadata: &fs::Metadata) -> u64 {
     }
 }
 
-fn get_owner_group(metadata: &fs::Metadata) -> (String, String) {
+fn get_owner_group(_metadata: &fs::Metadata) -> (String, String) {
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
-        let uid = metadata.uid();
-        let gid = metadata.gid();
+        let uid = _metadata.uid();
+        let gid = _metadata.gid();
 
         // Try to get username, fall back to UID
         let owner = get_username(uid).unwrap_or_else(|| uid.to_string());
